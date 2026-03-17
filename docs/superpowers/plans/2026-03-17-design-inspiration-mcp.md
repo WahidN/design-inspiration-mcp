@@ -524,6 +524,8 @@ git commit -m "feat: keyword + tag search over index entries"
 
 Scrapes `https://www.awwwards.com/websites/` listing pages. Each listing card has a site title, URL, tags, and rating.
 
+> **Note:** Awwwards is a JavaScript SPA — its listing HTML may not appear in a raw `fetch()` response. Before writing the scraper, verify: `curl -s https://www.awwwards.com/websites/ | grep -i "site-name"`. If the content is absent, the `scrapeAwwwards` function needs to use Puppeteer to render the page instead of `fetch`. The `parseAwwwardsHTML` pure function and its tests remain unchanged — only the network fetch method changes.
+
 - [ ] **Step 1: Inspect real Awwwards DOM and create fixture HTML**
 
 Open `https://www.awwwards.com/websites/` in a browser. Open DevTools and find the selector that wraps each site listing card. Note:
@@ -664,6 +666,8 @@ git commit -m "feat: awwwards scraper"
 - Create: `tests/scrapers/godly.test.ts`
 
 Same pattern as Awwwards. Inspect `https://godly.website` and write the fixture + scraper to match.
+
+> **Note:** If a site is a JavaScript SPA, its listing HTML won't appear in a raw `fetch()` response. If `parseGodlyHTML` returns zero results against real fetched HTML, the scraper needs to use Puppeteer instead of `fetch` to render the page first. Test with `curl https://godly.website | grep -i "title"` to check if content is present in the raw response before committing to `fetch`.
 
 - [ ] **Step 1: Inspect real Godly DOM and create fixture HTML**
 
@@ -1196,7 +1200,7 @@ export const FindLayoutsInput = z.object({
   query: z.string().min(1),
   section: z.enum(['hero', 'pricing', 'footer', 'nav', 'full-page']).optional(),
   limit: z.number().int().min(1).max(20).default(5),
-  refresh: z.boolean().default(false),
+  refresh: z.boolean().default(false), // forces re-analysis of cached sites
 });
 
 export type FindLayoutsInput = z.infer<typeof FindLayoutsInput>;
@@ -1220,10 +1224,10 @@ async function getFullIndex(): Promise<IndexEntry[]> {
   return all;
 }
 
-async function ensureAnalysis(entry: IndexEntry): Promise<SiteAnalysis | null> {
+async function ensureAnalysis(entry: IndexEntry, refresh = false): Promise<SiteAnalysis | null> {
   const id = urlToId(entry.url);
   const existing = await cache.getSiteAnalysis(id);
-  if (existing && !existing.failed) return existing;
+  if (existing && !existing.failed && !refresh) return existing;
   try {
     const screenshotPath = cache.screenshotPath(id);
     const analysis = await analyzeSite(entry.url, screenshotPath);
@@ -1247,7 +1251,7 @@ export async function findLayouts(input: FindLayoutsInput) {
   const results = [];
   for (const entry of matched) {
     if (results.length >= input.limit) break;
-    const analysis = await ensureAnalysis(entry);
+    const analysis = await ensureAnalysis(entry, input.refresh);
     if (!analysis) continue;
     results.push({
       title: entry.title,
@@ -1282,6 +1286,7 @@ export const FindFontPairingsInput = z.object({
   query: z.string().min(1),
   base_font: z.string().optional(),
   limit: z.number().int().min(1).max(20).default(5),
+  refresh: z.boolean().default(false),
 });
 
 export type FindFontPairingsInput = z.infer<typeof FindFontPairingsInput>;
@@ -1364,6 +1369,7 @@ export const GetColorPalettesInput = z.object({
   query: z.string().min(1),
   mood: z.enum(['dark', 'light', 'warm', 'cool', 'minimal']).optional(),
   limit: z.number().int().min(1).max(20).default(5),
+  refresh: z.boolean().default(false),
 });
 
 export type GetColorPalettesInput = z.infer<typeof GetColorPalettesInput>;
@@ -1442,6 +1448,7 @@ export const StudyUIPatternsInput = z.object({
   pattern_type: z.enum(['hero', 'pricing', 'navbar', 'cta', 'footer', 'cards']),
   query: z.string().optional(),
   limit: z.number().int().min(1).max(20).default(5),
+  refresh: z.boolean().default(false),
 });
 
 export type StudyUIPatternsInput = z.infer<typeof StudyUIPatternsInput>;
