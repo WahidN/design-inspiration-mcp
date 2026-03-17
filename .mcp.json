@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "design-inspiration": {
+      "command": "node",
+      "args": ["/Users/wavywahid/Documents/Projects/design-inspiration-mcp/dist/index.js"]
+    }
+  }
+}
