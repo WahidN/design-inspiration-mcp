@@ -53,6 +53,7 @@ Search for website layouts matching a description.
 
 - **`query`** — natural language description (e.g. `"SaaS landing page with sticky pricing"`)
 - **`section`** _(optional)_ — filter by page section: `"hero"` | `"pricing"` | `"footer"` | `"nav"` | `"full-page"`
+- **`limit`** _(optional, default 5)_ — max number of results to return
 - **Returns:** list of sites with screenshot path, layout description, source URL, aggregator rating
 
 ### `find_font_pairings(query, base_font?)`
@@ -74,6 +75,7 @@ Study how top sites handle specific UI components.
 
 - **`pattern_type`** — `"hero"` | `"pricing"` | `"navbar"` | `"cta"` | `"footer"` | `"cards"`
 - **`query`** _(optional)_ — additional filter (e.g. `"comparison table"`)
+- **`limit`** _(optional, default 5)_ — max number of results to return
 - **Returns:** screenshots, structural breakdown, copy patterns, interaction notes
 
 ### `analyze_reference(url, refresh?)`
@@ -102,7 +104,7 @@ Common `padding`, `margin`, `gap` values to infer the spacing system (e.g. 4px b
 Detects presence of: sticky nav, hero section, pricing table, testimonials, CTA blocks, footer columns. Based on DOM structure heuristics (landmark elements, class names, section heights).
 
 **Screenshot**
-Full-page PNG saved to disk alongside the cache entry. Returned as a file path.
+Full-page PNG saved to disk alongside the cache entry. Returned as an absolute file path. This assumes the MCP client has local filesystem access — this server is designed for local use with Claude Code, not remote/sandboxed deployments.
 
 **Design summary**
 Short written description assembled from extracted tokens using a template — no LLM call inside the server. Example output: _"Dark theme, Inter + Fraunces pairing, warm amber accent, generous whitespace, prominent single-CTA hero."_
@@ -126,7 +128,7 @@ Short written description assembled from extracted tokens using a template — n
 
 **Index freshness:** Aggregator indexes re-scraped if older than 24 hours. Each scraper fetches up to 50 results per source by default (configurable).
 
-**Site analysis freshness:** Individual analyses never auto-expire. Users can pass `refresh: true` to force re-analysis.
+**Site analysis freshness:** Individual analyses never auto-expire by design — websites rarely redesign, and stale analysis is preferable to repeated slow Puppeteer visits. Users can pass `refresh: true` to any tool to force re-analysis of specific sites.
 
 **Search:** In-memory keyword + tag matching against the index. No vector DB or embedding — aggregators already tag sites well (e.g. `"saas"`, `"pricing"`, `"dark"`, `"minimal"`).
 
@@ -139,6 +141,20 @@ Short written description assembled from extracted tokens using a template — n
 | Awwwards | `awwwards.com/websites` | Rating, tags, title, thumbnail |
 | Godly | `godly.website` | Category, title, thumbnail |
 | Siteinspire | `siteinspire.com` | Style/type/subject tags, title |
+
+**Index entry schema** (shared across all sources):
+```ts
+{
+  id: string           // url-hash
+  url: string          // site URL
+  title: string
+  tags: string[]       // e.g. ["saas", "dark", "minimal"]
+  thumbnailUrl: string // aggregator-provided thumbnail
+  rating?: number      // awwwards only
+  source: "awwwards" | "godly" | "siteinspire"
+  scrapedAt: number    // unix timestamp
+}
+```
 
 ---
 
