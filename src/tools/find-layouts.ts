@@ -2,9 +2,7 @@ import { z } from 'zod';
 import { cache, urlToId } from '../cache.js';
 import { searchEntries } from '../search.js';
 import { analyzeSite } from '../analyzer.js';
-import { scrapeAwwwards } from '../scrapers/awwwards.js';
-import { scrapeGodly } from '../scrapers/godly.js';
-import { scrapeSiteInspire } from '../scrapers/siteinspire.js';
+import { getFullIndex } from '../index-loader.js';
 import type { IndexEntry, SiteAnalysis } from '../types.js';
 
 export const FindLayoutsInput = z.object({
@@ -15,23 +13,6 @@ export const FindLayoutsInput = z.object({
 });
 
 export type FindLayoutsInput = z.infer<typeof FindLayoutsInput>;
-
-async function getFullIndex(): Promise<IndexEntry[]> {
-  const sources = ['awwwards', 'godly', 'siteinspire'] as const;
-  const scrapers = { awwwards: scrapeAwwwards, godly: scrapeGodly, siteinspire: scrapeSiteInspire };
-  const all: IndexEntry[] = [];
-  for (const source of sources) {
-    const cached = await cache.getIndex(source);
-    if (!cached || cached.stale) {
-      const fresh = await scrapers[source]();
-      await cache.saveIndex(source, fresh);
-      all.push(...fresh);
-    } else {
-      all.push(...cached.entries);
-    }
-  }
-  return all;
-}
 
 async function ensureAnalysis(entry: IndexEntry, refresh = false): Promise<SiteAnalysis | null> {
   const id = urlToId(entry.url);

@@ -11,7 +11,7 @@ describe('buildSummary', () => {
     );
     expect(summary).toContain('Fraunces');
     expect(summary).toContain('Inter');
-    expect(summary).toContain('dark');
+    expect(summary).toContain('Dark');
   });
 });
 
