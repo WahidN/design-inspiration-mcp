@@ -44,7 +44,7 @@ export interface SiteAnalysis {
   summary: string;      // assembled from template
   analyzedAt: number;   // unix ms
   failed?: boolean;     // true if Puppeteer visit failed
-  failedAt?: number;
+  failedAt?: number;        // unix ms
 }
 
 export type SectionFilter = 'hero' | 'pricing' | 'footer' | 'nav' | 'full-page';
