@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { createHash } from 'crypto';
 import type { IndexEntry, SiteAnalysis } from './types.js';
@@ -24,10 +24,13 @@ export class Cache {
     source: 'awwwards' | 'godly' | 'siteinspire'
   ): Promise<{ entries: IndexEntry[]; stale: boolean } | null> {
     const path = join(this.indexDir, `${source}.json`);
-    if (!existsSync(path)) return null;
-    const data = JSON.parse(readFileSync(path, 'utf-8'));
-    const stale = Date.now() - data.savedAt > INDEX_TTL_MS;
-    return { entries: data.entries, stale };
+    try {
+      const data = JSON.parse(readFileSync(path, 'utf-8'));
+      const stale = Date.now() - data.savedAt > INDEX_TTL_MS;
+      return { entries: data.entries, stale };
+    } catch {
+      return null;
+    }
   }
 
   async saveIndex(
@@ -41,8 +44,11 @@ export class Cache {
 
   async getSiteAnalysis(id: string): Promise<SiteAnalysis | null> {
     const path = join(this.sitesDir, `${id}.json`);
-    if (!existsSync(path)) return null;
-    return JSON.parse(readFileSync(path, 'utf-8'));
+    try {
+      return JSON.parse(readFileSync(path, 'utf-8'));
+    } catch {
+      return null;
+    }
   }
 
   async saveSiteAnalysis(id: string, analysis: SiteAnalysis): Promise<void> {
