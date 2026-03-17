@@ -1,0 +1,32 @@
+{
+  "name": "design-inspiration-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for web design inspiration — layouts, fonts, colors, UI patterns",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "design-inspiration-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --project tsconfig.test.json --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "cheerio": "^1.0.0",
+    "puppeteer": "^22.0.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
